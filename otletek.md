@@ -1,1 +1,2 @@
 - 2026-11-28 teszt
+- 2026-11-28 második teszt

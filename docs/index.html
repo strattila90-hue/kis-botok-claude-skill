@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GitHub Mérőóra</title>
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GH Óra">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root {
+    --bg: #0d1117;
+    --face: #161b22;
+    --ink: #e6edf3;
+    --muted: #8b949e;
+    --ok: #3fb950;
+    --warn: #d29922;
+    --bad: #f85149;
+    --needle: #ff7b72;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; align-items: center; justify-content: center;
+    padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); user-select: none; }
+  #gauge { width: min(92vw, 78vh, 520px); height: auto; cursor: pointer; display: block; }
+  #needle { transition: transform 1.2s cubic-bezier(.3, 1.4, .5, 1); transform-origin: 150px 150px; }
+  .num { font: 600 11px/1 system-ui, sans-serif; fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
+  #pct { font: 700 40px/1 system-ui, sans-serif; fill: var(--ink); text-anchor: middle; }
+  #lbl { font: 600 9px/1 system-ui, sans-serif; fill: var(--muted); text-anchor: middle; letter-spacing: .08em; }
+  #sub { font: 500 9px/1 system-ui, sans-serif; fill: var(--muted); text-anchor: middle; }
+  #gear { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom));
+    background: none; border: 0; color: var(--muted); font-size: 22px; opacity: .45; cursor: pointer; padding: 8px; }
+  #gear:hover { opacity: 1; }
+  dialog { background: var(--face); color: var(--ink); border: 1px solid #30363d; border-radius: 12px;
+    max-width: 360px; width: calc(100% - 32px); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog p { color: var(--muted); font-size: 13px; line-height: 1.45; margin: 0 0 12px; }
+  dialog input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #30363d;
+    background: var(--bg); color: var(--ink); font: 14px ui-monospace, monospace; }
+  dialog menu { display: flex; gap: 8px; justify-content: flex-end; padding: 0; margin: 14px 0 0; }
+  dialog button { padding: 8px 14px; border-radius: 8px; border: 1px solid #30363d;
+    background: #21262d; color: var(--ink); font-size: 14px; cursor: pointer; }
+  dialog button.primary { background: #238636; border-color: #2ea043; }
+</style>
+</head>
+<body>
+
+<svg id="gauge" viewBox="0 0 300 300" role="img" aria-label="GitHub keret mérőóra">
+  <defs>
+    <radialGradient id="bezel" cx="50%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#6e7681"/>
+      <stop offset=".6" stop-color="#30363d"/>
+      <stop offset="1" stop-color="#0d1117"/>
+    </radialGradient>
+    <radialGradient id="face" cx="50%" cy="40%" r="65%">
+      <stop offset="0" stop-color="#1f2630"/>
+      <stop offset="1" stop-color="#0f141a"/>
+    </radialGradient>
+    <radialGradient id="glass" cx="35%" cy="20%" r="60%">
+      <stop offset="0" stop-color="#fff" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="150" cy="150" r="146" fill="url(#bezel)"/>
+  <circle cx="150" cy="150" r="134" fill="url(#face)" stroke="#0a0d12" stroke-width="2"/>
+  <g id="zones"></g>
+  <g id="ticks"></g>
+  <text id="lbl" x="150" y="190">BETÖLTÉS…</text>
+  <text id="pct" x="150" y="230">–</text>
+  <text id="sub" x="150" y="248"></text>
+  <g id="needle">
+    <polygon points="146,150 150,40 154,150" fill="var(--needle)"/>
+    <polygon points="147,150 153,150 151,178 149,178" fill="#8b949e"/>
+  </g>
+  <circle cx="150" cy="150" r="11" fill="#30363d" stroke="#6e7681" stroke-width="2"/>
+  <circle cx="150" cy="150" r="4" fill="#0d1117"/>
+  <circle cx="150" cy="150" r="134" fill="url(#glass)" pointer-events="none"/>
+</svg>
+
+<button id="gear" aria-label="Beállítás">⚙</button>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <p><b>GitHub token</b> (nem kötelező). Token nélkül a GitHub csak óránként 60 kérést enged IP-nként;
+       tokennel a saját fiókod 5000-es keretét látod. Elég egy jogosultság nélküli
+       <i>fine-grained</i> token. Csak ezen az eszközön tárolódik.</p>
+    <input id="tok" type="password" placeholder="github_pat_…" autocomplete="off">
+    <menu>
+      <button value="clear">Törlés</button>
+      <button value="save" class="primary">Mentés</button>
+    </menu>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const START = -135, SWEEP = 270, CX = 150, CY = 150;
+  const REFRESH_MS = 60_000;
+  // Érintésre váltható keretek. A "core" kereten megy minden REST hívás:
+  // PR nyitás, merge, fájl feltöltés az API-n át, stb.
+  const MODES = [
+    { key: 'core',    label: 'PULL · MERGE · FELTÖLTÉS' },
+    { key: 'graphql', label: 'GRAPHQL' },
+    { key: 'search',  label: 'KERESÉS' },
+  ];
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
+  };
+  let mode = Math.min(+store.get('mode') || 0, MODES.length - 1);
+  let data = null;
+
+  const $ = id => document.getElementById(id);
+  const ang = p => (START + SWEEP * p / 100) * Math.PI / 180;
+  const pt = (p, r) => [CX + r * Math.sin(ang(p)), CY - r * Math.cos(ang(p))];
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    parent.appendChild(e); return e;
+  };
+
+  // Színes zónák (zöld / sárga / piros)
+  const arc = (a, b, r) => {
+    const [x1, y1] = pt(a, r), [x2, y2] = pt(b, r);
+    return `M${x1} ${y1} A${r} ${r} 0 ${(b - a) * SWEEP / 100 > 180 ? 1 : 0} 1 ${x2} ${y2}`;
+  };
+  [[0, 60, 'var(--ok)'], [60, 80, 'var(--warn)'], [80, 100, 'var(--bad)']].forEach(([a, b, c]) =>
+    el('path', { d: arc(a, b, 118), stroke: c, 'stroke-width': 8, fill: 'none', opacity: .85 }, $('zones')));
+
+  // Skála
+  for (let p = 0; p <= 100; p += 2) {
+    const major = p % 10 === 0, mid = p % 5 === 0;
+    const [x1, y1] = pt(p, 112), [x2, y2] = pt(p, major ? 96 : mid ? 102 : 106);
+    el('line', { x1, y1, x2, y2, stroke: major ? '#e6edf3' : '#8b949e', 'stroke-width': major ? 2.2 : 1, 'stroke-linecap': 'round' }, $('ticks'));
+    if (major) { const [tx, ty] = pt(p, 84); el('text', { x: tx, y: ty, class: 'num' }, $('ticks')).textContent = p; }
+  }
+
+  function render() {
+    const m = MODES[mode];
+    $('lbl').textContent = m.label;
+    const r = data && data.resources && data.resources[m.key];
+    if (!r) { setNeedle(0); return; }
+    if (!r.limit) { setNeedle(0); $('pct').textContent = '–'; $('pct').style.fill = 'var(--muted)'; $('sub').textContent = 'Ehhez token kell – ⚙'; return; }
+    const used = r.limit - r.remaining;
+    const pct = r.limit ? used / r.limit * 100 : 0;
+    setNeedle(pct);
+    $('pct').textContent = Math.round(pct) + '%';
+    $('pct').style.fill = pct >= 80 ? 'var(--bad)' : pct >= 60 ? 'var(--warn)' : 'var(--ink)';
+    const reset = new Date(r.reset * 1000).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
+    $('sub').textContent = `${r.remaining.toLocaleString('hu-HU')} / ${r.limit.toLocaleString('hu-HU')} maradt · újul ${reset}`;
+  }
+  function setNeedle(pct) {
+    $('needle').style.transform = `rotate(${START + SWEEP * Math.max(0, Math.min(100, pct)) / 100}deg)`;
+  }
+
+  async function refresh() {
+    const token = store.get('token');
+    try {
+      const res = await fetch('https://api.github.com/rate_limit', {
+        cache: 'no-store',
+        headers: { Accept: 'application/vnd.github+json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+      });
+      if (res.status === 401) { $('sub').textContent = 'Érvénytelen token – ⚙'; return; }
+      if (!res.ok) throw new Error(res.status);
+      data = await res.json();
+      store.set('last', JSON.stringify(data));
+      render();
+    } catch {
+      $('sub').textContent = 'Nincs kapcsolat – utolsó ismert érték';
+    }
+  }
+
+  // Indulás: utolsó ismert érték azonnal, aztán frissítés
+  try { data = JSON.parse(store.get('last')); } catch {}
+  render();
+  refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+  $('gauge').addEventListener('click', () => { mode = (mode + 1) % MODES.length; store.set('mode', mode); render(); });
+
+  const dlg = $('dlg');
+  $('gear').addEventListener('click', () => { $('tok').value = store.get('token') || ''; dlg.showModal(); });
+  dlg.addEventListener('close', () => {
+    if (dlg.returnValue === 'save') store.set('token', $('tok').value.trim() || null);
+    if (dlg.returnValue === 'clear') store.set('token', null);
+    if (dlg.returnValue) refresh();
+  });
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>

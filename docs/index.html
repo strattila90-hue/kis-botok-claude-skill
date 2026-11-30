@@ -38,16 +38,50 @@
   #gear { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom));
     background: none; border: 0; color: var(--muted); font-size: 22px; opacity: .45; cursor: pointer; padding: 8px; }
   #gear:hover { opacity: 1; }
-  dialog { background: var(--face); color: var(--ink); border: 1px solid #30363d; border-radius: 12px;
-    max-width: 360px; width: calc(100% - 32px); }
-  dialog::backdrop { background: rgba(0,0,0,.6); }
-  dialog p { color: var(--muted); font-size: 13px; line-height: 1.45; margin: 0 0 12px; }
-  dialog input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #30363d;
-    background: var(--bg); color: var(--ink); font: 14px ui-monospace, monospace; }
-  dialog menu { display: flex; gap: 8px; justify-content: flex-end; padding: 0; margin: 14px 0 0; }
-  dialog button { padding: 8px 14px; border-radius: 8px; border: 1px solid #30363d;
-    background: #21262d; color: var(--ink); font-size: 14px; cursor: pointer; }
-  dialog button.primary { background: #238636; border-color: #2ea043; }
+  #gear.attn { opacity: 1; color: var(--warn); }
+  #gear.bad { opacity: 1; color: var(--bad); }
+
+  /* Tokenkezelő panel */
+  #panel { position: fixed; inset: 0; background: var(--bg); overflow-y: auto; z-index: 10;
+    padding: calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+    user-select: text; animation: up .22s ease-out; }
+  #panel[hidden] { display: none; }
+  @keyframes up { from { transform: translateY(24px); opacity: 0; } }
+  .wrap { max-width: 480px; margin: 0 auto; }
+  .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .head h1 { font-size: 20px; margin: 0; }
+  .x { background: none; border: 0; color: var(--ink); font-size: 26px; padding: 4px 10px; cursor: pointer; }
+  .hint { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0 0 14px; }
+  .card { border: 1px solid #30363d; border-radius: 12px; padding: 12px; margin-bottom: 10px; background: var(--face); }
+  .card.on { border-color: #2ea043; box-shadow: 0 0 0 1px #2ea043 inset; }
+  .row { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .row input { width: 20px; height: 20px; accent-color: #2ea043; flex: none; margin: 0; }
+  .name { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+  .mask { color: var(--muted); font: 12px ui-monospace, monospace; display: block; margin-top: 2px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0 30px; }
+  .b { font-size: 12px; padding: 3px 8px; border-radius: 20px; border: 1px solid #30363d; color: var(--muted); }
+  .b.ok { color: var(--ok); border-color: rgba(63,185,80,.4); }
+  .b.warn { color: var(--warn); border-color: rgba(210,153,34,.4); }
+  .b.bad { color: var(--bad); border-color: rgba(248,81,73,.4); }
+  .acts { display: flex; gap: 8px; margin: 10px 0 0 30px; flex-wrap: wrap; }
+  .btn { padding: 8px 14px; border-radius: 8px; border: 1px solid #30363d; background: #21262d;
+    color: var(--ink); font-size: 14px; cursor: pointer; }
+  .btn.primary { background: #238636; border-color: #2ea043; }
+  .btn.danger { color: var(--bad); }
+  .btn:disabled { opacity: .5; }
+  h2 { font-size: 15px; margin: 22px 0 10px; }
+  .f { display: block; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
+  .f input { display: block; width: 100%; margin-top: 5px; padding: 11px; border-radius: 8px;
+    border: 1px solid #30363d; background: var(--face); color: var(--ink); font-size: 15px; }
+  .f input.mono { font-family: ui-monospace, monospace; font-size: 14px; }
+  .tokrow { display: flex; gap: 6px; margin-top: 5px; }
+  .tokrow input { margin-top: 0; flex: 1; min-width: 0; }
+  .tokrow .btn { padding: 8px 10px; flex: none; }
+  #fmsg { font-size: 13px; min-height: 18px; margin: 4px 0 10px; }
+  .help { margin-top: 22px; padding: 12px; border-radius: 12px; border: 1px dashed #30363d; font-size: 13px;
+    color: var(--muted); line-height: 1.55; }
+  .help ol { margin: 6px 0 10px; padding-left: 20px; }
+  .help a { color: #58a6ff; }
 </style>
 </head>
 <body>
@@ -85,20 +119,46 @@
   <circle cx="150" cy="150" r="134" fill="url(#glass)" pointer-events="none"/>
 </svg>
 
-<button id="gear" aria-label="Beállítás">⚙</button>
+<button id="gear" aria-label="Tokenek">⚙</button>
 
-<dialog id="dlg">
-  <form method="dialog">
-    <p><b>GitHub token</b>. Token nélkül csak az API keretet látod (60/óra, IP-nként).
-       A havi/napi kerethez és a fizetendőhöz egy <i>fine-grained</i> token kell, amin
-       <b>Account permissions → Plan: Read-only</b> be van kapcsolva. Csak ezen az eszközön tárolódik.</p>
-    <input id="tok" type="password" placeholder="github_pat_…" autocomplete="off">
-    <menu>
-      <button value="clear">Törlés</button>
-      <button value="save" class="primary">Mentés</button>
-    </menu>
-  </form>
-</dialog>
+<div id="panel" hidden>
+  <div class="wrap">
+    <div class="head"><h1>Tokenek</h1><button class="x" id="close" aria-label="Bezárás">✕</button></div>
+    <p class="hint">Válaszd ki, melyik tokennel dolgozzon az óra. A tokenek csak ezen az eszközön tárolódnak.</p>
+    <div id="list"></div>
+
+    <h2 id="ftitle">Új token hozzáadása</h2>
+    <form id="form" autocomplete="off">
+      <label class="f">Név
+        <input id="fname" placeholder="pl. GH óra olvasás" maxlength="40">
+      </label>
+      <label class="f">Token
+        <span class="tokrow">
+          <input id="fval" class="mono" type="password" placeholder="github_pat_…" spellcheck="false">
+          <button type="button" class="btn" id="eye" aria-label="Mutasd">👁</button>
+          <button type="button" class="btn" id="paste">Beillesztés</button>
+        </span>
+      </label>
+      <label class="f">Lejárat (nem kötelező – figyelmeztet, mielőtt lejár)
+        <input id="fexp" type="date">
+      </label>
+      <div id="fmsg"></div>
+      <button class="btn primary" id="fsave" type="submit">Ellenőrzés és mentés</button>
+      <button class="btn" id="fcancel" type="button" hidden>Mégse</button>
+    </form>
+
+    <div class="help">
+      <b>Olvasási token készítése</b>
+      <ol>
+        <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Új fine-grained token ↗</a></li>
+        <li>Repository access: <b>Public repositories</b></li>
+        <li>Permissions → Account → <b>Plan: Read-only</b></li>
+        <li>Generate token, másold ki, és illeszd be fent.</li>
+      </ol>
+      Plan jog nélkül csak az API keret működik; a havi/napi keret és a fizetendő ehhez kell.
+    </div>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -121,6 +181,20 @@
   };
   const load = k => { try { return JSON.parse(store.get(k)); } catch { return null; } };
   let mode = Math.min(+store.get('mode') || 0, MODES.length - 1);
+
+  // ---------- Tokenek ----------
+  // tokens: [{ id, name, value, expires, login, api, plan, checkedAt }]
+  let tokens = load('tokens') || [];
+  let activeId = store.get('active') || '';
+  if (!tokens.length && store.get('token')) {            // régi, egytokenes tárolás átvétele
+    tokens = [{ id: 't' + Date.now(), name: 'Token 1', value: store.get('token') }];
+    activeId = tokens[0].id;
+    store.set('token', null);
+  }
+  const saveTokens = () => { store.set('tokens', JSON.stringify(tokens)); store.set('active', activeId); };
+  saveTokens();
+  const activeTok = () => tokens.find(t => t.id === activeId) || null;
+  const token = () => (activeTok() || {}).value || null;
   let rate = load('last');
   let bill = load('bill');
   let offline = false;
@@ -164,7 +238,20 @@
   }
   const muted = sub => show(0, '–', sub, 'var(--muted)');
 
+  function daysLeft(t) {
+    if (!t || !t.expires) return null;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    return Math.round((new Date(t.expires + 'T00:00:00') - today) / 864e5);
+  }
+  function gearState() {
+    const t = activeTok(), d = daysLeft(t);
+    const bad = t && (t.api === false || (d != null && d < 0));
+    const attn = t && !bad && ((d != null && d <= 7) || t.plan === 'missing');
+    $('gear').className = bad ? 'bad' : attn ? 'attn' : '';
+  }
+
   function render() {
+    gearState();
     const m = MODES[mode];
     $('lbl').textContent = m.label;
     dots.forEach((d, i) => d.setAttribute('fill', i === mode ? '#e6edf3' : '#484f58'));
@@ -177,7 +264,7 @@
       return show(pct, Math.round(pct) + '%', `${n(r.remaining)} / ${n(r.limit)} maradt · óránként újul, ${reset}`);
     }
 
-    if (!store.get('token')) return muted('Ehhez token kell – ⚙');
+    if (!token()) return muted('Ehhez token kell – ⚙');
     if (!bill) return muted('Betöltés…');
     if (bill.err === 'perm') return muted('A tokennek „Plan” (olvasás) jog kell – ⚙');
     if (bill.err) return muted('Számlázási adat nem érhető el (' + bill.err + ')');
@@ -213,8 +300,9 @@
     });
   }
 
+  const activeTokValue = () => token();
   async function refreshRate() {
-    const res = await gh('/rate_limit', store.get('token'));
+    const res = await gh('/rate_limit', token());
     if (res.status === 401) throw new Error('auth');
     if (!res.ok) throw new Error(res.status);
     rate = await res.json();
@@ -244,7 +332,7 @@
   }
 
   async function refreshBill() {
-    const token = store.get('token');
+    const token = activeTokValue();
     if (!token) { bill = null; return; }
     const meRes = await gh('/user', token);
     if (meRes.status === 401) throw new Error('auth');
@@ -284,7 +372,7 @@
       offline = false;
       render();
     } catch (e) {
-      if (e.message === 'auth') { render(); $('sub').textContent = 'Érvénytelen token – ⚙'; return; }
+      if (e.message === 'auth') { const t = activeTok(); if (t) { t.api = false; saveTokens(); } render(); $('sub').textContent = 'Érvénytelen token – ⚙'; return; }
       offline = true;
       render();
     }
@@ -298,13 +386,129 @@
 
   $('gauge').addEventListener('click', () => { mode = (mode + 1) % MODES.length; store.set('mode', mode); render(); });
 
-  const dlg = $('dlg');
-  $('gear').addEventListener('click', () => { $('tok').value = store.get('token') || ''; dlg.showModal(); });
-  dlg.addEventListener('close', () => {
-    if (dlg.returnValue === 'save') store.set('token', $('tok').value.trim() || null);
-    if (dlg.returnValue === 'clear') { store.set('token', null); store.set('bill', null); bill = null; }
-    if (dlg.returnValue) refresh(true);
+  // ---------- Tokenkezelő felület ----------
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const mask = v => v.length > 16 ? v.slice(0, v.startsWith('github_pat_') ? 11 : 4) + '…' + v.slice(-4) : '••••';
+
+  async function checkToken(t) {
+    const r = await gh('/user', t.value);
+    t.checkedAt = Date.now();
+    if (r.status === 401) { t.api = false; t.plan = null; t.login = null; return; }
+    if (!r.ok) throw new Error(r.status);
+    const me = await r.json();
+    t.api = true; t.login = me.login;
+    const now = new Date();
+    const base = `/users/${me.login}/settings/billing`;
+    const u = await gh(`${base}/usage?year=${now.getUTCFullYear()}&month=${now.getUTCMonth() + 1}`, t.value);
+    if (u.ok) t.plan = 'ok';
+    else if (u.status === 404) t.plan = (await gh(`${base}/actions`, t.value)).ok ? 'ok' : 'missing';
+    else t.plan = 'missing';
+  }
+
+  function badges(t) {
+    const out = [];
+    if (t.api === true) out.push(`<span class="b ok">✓ Érvényes${t.login ? ' · @' + esc(t.login) : ''}</span>`);
+    else if (t.api === false) out.push('<span class="b bad">✗ Érvénytelen vagy visszavont</span>');
+    else out.push('<span class="b">Nincs ellenőrizve</span>');
+    if (t.plan === 'ok') out.push('<span class="b ok">✓ Számlázás olvasható</span>');
+    else if (t.plan === 'missing') out.push('<span class="b warn">✗ Plan jog hiányzik</span>');
+    const d = daysLeft(t);
+    if (d != null) out.push(d < 0 ? '<span class="b bad">Lejárt</span>'
+      : `<span class="b ${d <= 7 ? 'warn' : ''}">Lejár: ${esc(t.expires)} (${d} nap)</span>`);
+    return out.join('');
+  }
+
+  function renderList() {
+    const none = `<div class="card ${activeId ? '' : 'on'}"><label class="row">
+        <input type="radio" name="act" value="" ${activeId ? '' : 'checked'}>
+        <span><span class="name">Token nélkül</span><span class="mask" style="font-family:inherit">csak API keret, 60/óra IP-nként</span></span></label></div>`;
+    $('list').innerHTML = none + tokens.map(t => `
+      <div class="card ${t.id === activeId ? 'on' : ''}" data-id="${t.id}">
+        <label class="row"><input type="radio" name="act" value="${t.id}" ${t.id === activeId ? 'checked' : ''}>
+          <span><span class="name">${esc(t.name)}</span><span class="mask">${esc(mask(t.value))}</span></span></label>
+        <div class="badges">${badges(t)}</div>
+        <div class="acts">
+          <button class="btn" data-do="check">Ellenőrzés</button>
+          <button class="btn" data-do="edit">Szerkesztés</button>
+          <button class="btn danger" data-do="del">Törlés</button>
+        </div>
+      </div>`).join('');
+  }
+
+  function setActive(id) {
+    activeId = id; saveTokens();
+    bill = null; store.set('bill', null);
+    renderList(); refresh(true);
+  }
+
+  $('list').addEventListener('change', e => { if (e.target.name === 'act') setActive(e.target.value); });
+  $('list').addEventListener('click', async e => {
+    const btn = e.target.closest('button[data-do]'); if (!btn) return;
+    const t = tokens.find(x => x.id === btn.closest('.card').dataset.id); if (!t) return;
+    if (btn.dataset.do === 'del') {
+      if (!confirm(`Törlöd ezt a tokent: „${t.name}”?\n(A GitHubon nem vonja vissza, csak innen törli.)`)) return;
+      tokens = tokens.filter(x => x !== t);
+      if (activeId === t.id) setActive(tokens[0] ? tokens[0].id : ''); else { saveTokens(); renderList(); }
+    } else if (btn.dataset.do === 'check') {
+      btn.disabled = true; btn.textContent = 'Ellenőrzés…';
+      try { await checkToken(t); saveTokens(); if (t.id === activeId) refresh(true); }
+      catch { alert('Nincs kapcsolat a GitHubbal.'); }
+      renderList();
+    } else if (btn.dataset.do === 'edit') {
+      editing = t;
+      $('ftitle').textContent = 'Token szerkesztése';
+      $('fname').value = t.name; $('fval').value = ''; $('fval').placeholder = 'üresen hagyva marad a régi';
+      $('fexp').value = t.expires || '';
+      $('fsave').textContent = 'Mentés'; $('fcancel').hidden = false; $('fmsg').textContent = '';
+      $('form').scrollIntoView({ behavior: 'smooth' });
+    }
   });
+
+  let editing = null;
+  function resetForm() {
+    editing = null; $('form').reset();
+    $('ftitle').textContent = 'Új token hozzáadása';
+    $('fval').placeholder = 'github_pat_…'; $('fval').type = 'password';
+    $('fsave').textContent = 'Ellenőrzés és mentés'; $('fcancel').hidden = true;
+  }
+  $('fcancel').addEventListener('click', () => { resetForm(); $('fmsg').textContent = ''; });
+  $('eye').addEventListener('click', () => { $('fval').type = $('fval').type === 'password' ? 'text' : 'password'; });
+  $('paste').addEventListener('click', async () => {
+    try { $('fval').value = (await navigator.clipboard.readText()).trim(); }
+    catch { $('fmsg').style.color = 'var(--muted)'; $('fmsg').textContent = 'Nem engedte a vágólapot – tartsd nyomva a mezőt és illeszd be.'; }
+  });
+
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = (txt, c) => { $('fmsg').style.color = c; $('fmsg').textContent = txt; };
+    const value = $('fval').value.trim();
+    const name = $('fname').value.trim() || (editing ? editing.name : 'Token ' + (tokens.length + 1));
+    const expires = $('fexp').value || null;
+    if (!editing && !value) return msg('Illeszd be a tokent.', 'var(--bad)');
+    if (value && !/^(github_pat_|ghp_|gho_|ghu_)[A-Za-z0-9_]{20,}$/.test(value))
+      return msg('Ez nem tűnik GitHub tokennek (github_pat_… vagy ghp_…).', 'var(--bad)');
+    if (value && tokens.some(t => t.value === value && t !== editing)) return msg('Ez a token már szerepel a listában.', 'var(--warn)');
+
+    const t = editing ? { ...editing } : { id: 't' + Date.now() };
+    Object.assign(t, { name, expires });
+    if (value) Object.assign(t, { value, api: null, plan: null, login: null });
+    $('fsave').disabled = true; msg('Ellenőrzés a GitHubnál…', 'var(--muted)');
+    try { if (value || t.api == null) await checkToken(t); }
+    catch { $('fsave').disabled = false; return msg('Nincs kapcsolat a GitHubbal – próbáld újra.', 'var(--bad)'); }
+    $('fsave').disabled = false;
+    if (t.api === false) return msg('A GitHub nem fogadta el ezt a tokent (hibás, lejárt vagy visszavont).', 'var(--bad)');
+
+    if (editing) tokens[tokens.indexOf(editing)] = t; else tokens.push(t);
+    const wasEditing = !!editing;
+    resetForm();
+    msg(t.plan === 'ok' ? '✓ Elmentve – minden kijelzés működik vele.'
+      : '✓ Elmentve – de Plan jog nélkül csak az API keret működik.', t.plan === 'ok' ? 'var(--ok)' : 'var(--warn)');
+    if (!wasEditing || t.id === activeId) setActive(t.id); else { saveTokens(); renderList(); }
+  });
+
+  const panel = $('panel');
+  $('gear').addEventListener('click', () => { resetForm(); $('fmsg').textContent = ''; renderList(); panel.hidden = false; });
+  $('close').addEventListener('click', () => { panel.hidden = true; render(); });
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

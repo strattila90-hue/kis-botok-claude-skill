@@ -32,8 +32,9 @@
   #needle { transition: transform 1.2s cubic-bezier(.3, 1.4, .5, 1); transform-origin: 150px 150px; }
   .num { font: 600 11px/1 system-ui, sans-serif; fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
   #pct { font: 700 40px/1 system-ui, sans-serif; fill: var(--ink); text-anchor: middle; }
-  #lbl { font: 600 9px/1 system-ui, sans-serif; fill: var(--muted); text-anchor: middle; letter-spacing: .08em; }
+  #lbl { font: 700 8px/1 system-ui, sans-serif; fill: var(--muted); text-anchor: middle; letter-spacing: .06em; opacity: .8; }
   #sub { font: 500 9px/1 system-ui, sans-serif; fill: var(--muted); text-anchor: middle; }
+  #lbl, #pct, #sub { paint-order: stroke; stroke: #141a21; stroke-width: 4px; stroke-linejoin: round; }
   #gear { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom));
     background: none; border: 0; color: var(--muted); font-size: 22px; opacity: .45; cursor: pointer; padding: 8px; }
   #gear:hover { opacity: 1; }
@@ -71,15 +72,15 @@
   <circle cx="150" cy="150" r="134" fill="url(#face)" stroke="#0a0d12" stroke-width="2"/>
   <g id="zones"></g>
   <g id="ticks"></g>
-  <text id="lbl" x="150" y="190">BETÖLTÉS…</text>
-  <text id="pct" x="150" y="230">–</text>
-  <text id="sub" x="150" y="248"></text>
   <g id="needle">
     <polygon points="146,150 150,40 154,150" fill="var(--needle)"/>
     <polygon points="147,150 153,150 151,178 149,178" fill="#8b949e"/>
   </g>
   <circle cx="150" cy="150" r="11" fill="#30363d" stroke="#6e7681" stroke-width="2"/>
   <circle cx="150" cy="150" r="4" fill="#0d1117"/>
+  <text id="lbl" x="150" y="259">BETÖLTÉS…</text>
+  <text id="pct" x="150" y="224">–</text>
+  <text id="sub" x="150" y="242"></text>
   <circle cx="150" cy="150" r="134" fill="url(#glass)" pointer-events="none"/>
 </svg>
 

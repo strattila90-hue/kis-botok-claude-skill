@@ -23,11 +23,15 @@ Koppintásra váltó 4 kijelzés (alul pöttyök mutatják, hol tartasz):
    alatta a havi forgalom (bruttó) és az ingyenes keretből fedezett rész.
 A 2–4. a `/users/{login}/settings/billing/usage` végpontból jön, 10 percenként frissül.
 
-⚙: **Tokenkezelő felület** – több token tárolása névvel, választógombbal váltás köztük
-(vagy „Token nélkül”), Ellenőrzés gomb (érvényes-e, kié, van-e Plan joga), Szerkesztés,
-Törlés, Beillesztés gomb, opcionális lejárati dátum. A fogaskerék sárga, ha a token 7 napon
-belül lejár vagy hiányzik a Plan joga, piros, ha lejárt vagy érvénytelen. A 2–4. kijelzéshez
-fine-grained token kell **Account permissions → Plan: Read-only** joggal.
+**Alsó menüsáv három füllel:**
+- **Óra** – a mérőóra.
+- **Tokenek** – tokenek névvel, kártyákon. Koppintásra lesz aktív (vagy „Token nélkül”).
+  Minden kártyán állapot (érvényes, @felhasználó, Plan jog, lejárat), Ellenőrzés / Szerkesztés / Törlés.
+  „+ Új token”: alulról felcsúszó ablak (név, token, 👁, Beillesztés, lejárat), mentés előtt a GitHubnál ellenőriz.
+  A fül ikonján sárga pötty: 7 napon belül lejár vagy hiányzik a Plan jog; piros: lejárt / érvénytelen.
+- **Súgó** – a kijelzések magyarázata és a tokenkészítés lépései.
+
+A 2–4. kijelzéshez fine-grained token kell **Account permissions → Plan: Read-only** joggal.
 A tokenek csak a böngésző localStorage-ében tárolódnak.
 
 ## Telepítés

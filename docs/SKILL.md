@@ -14,12 +14,17 @@ hány százalékon áll a GitHub kereted. A lekérdezés maga nem fogyasztja a k
 - `icon-180.png`, `icon-192.png`, `icon-512.png` – ikonok
 
 ## Működés
-- 60 másodpercenként és az app előtérbe kerülésekor magától frissül.
-- Az órára koppintva vált: **PULL · MERGE · FELTÖLTÉS** (REST core) → **GRAPHQL** → **KERESÉS**.
-- Zöld 0–60 %, sárga 60–80 %, piros 80–100 %.
-- ⚙: opcionális GitHub token (jogosultság nélküli fine-grained PAT elég). Token nélkül
-  IP-nkénti 60/óra keretet mutat, tokennel a fiók saját 5000/óra keretét. Csak a böngésző
-  localStorage-ében tárolódik.
+Koppintásra váltó 4 kijelzés (alul pöttyök mutatják, hol tartasz):
+1. **API · PULL · MERGE · FELTÖLTÉS** – óránkénti REST keret (`/rate_limit`), percenként frissül.
+2. **HAVI KERET** – e havi Actions percek a csomagod ingyenes keretéhez képest
+   (Free 2000, Pro 3000 perc; macOS ×10, Windows ×2 szorzó; nyilvános repók nem számítanak).
+3. **NAPI KERET** – mai Actions percek a havi keret napi arányos részéhez képest.
+4. **FIZETENDŐ** – „NEM” zölden, ha semmit nem kell fizetni, különben az összeg pirosan;
+   alatta a havi forgalom (bruttó) és az ingyenes keretből fedezett rész.
+A 2–4. a `/users/{login}/settings/billing/usage` végpontból jön, 10 percenként frissül.
+
+⚙: GitHub token. A 2–4. kijelzéshez fine-grained token kell
+**Account permissions → Plan: Read-only** joggal. Csak a böngésző localStorage-ében tárolódik.
 
 ## Telepítés
 A PWA-hoz HTTPS kell. Legegyszerűbb: a mappát feltölteni egy GitHub repóba, és bekapcsolni

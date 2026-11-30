@@ -72,6 +72,7 @@
   <circle cx="150" cy="150" r="134" fill="url(#face)" stroke="#0a0d12" stroke-width="2"/>
   <g id="zones"></g>
   <g id="ticks"></g>
+  <g id="dots"></g>
   <g id="needle">
     <polygon points="146,150 150,40 154,150" fill="var(--needle)"/>
     <polygon points="147,150 153,150 151,178 149,178" fill="#8b949e"/>
@@ -88,9 +89,9 @@
 
 <dialog id="dlg">
   <form method="dialog">
-    <p><b>GitHub token</b> (nem kötelező). Token nélkül a GitHub csak óránként 60 kérést enged IP-nként;
-       tokennel a saját fiókod 5000-es keretét látod. Elég egy jogosultság nélküli
-       <i>fine-grained</i> token. Csak ezen az eszközön tárolódik.</p>
+    <p><b>GitHub token</b>. Token nélkül csak az API keretet látod (60/óra, IP-nként).
+       A havi/napi kerethez és a fizetendőhöz egy <i>fine-grained</i> token kell, amin
+       <b>Account permissions → Plan: Read-only</b> be van kapcsolva. Csak ezen az eszközön tárolódik.</p>
     <input id="tok" type="password" placeholder="github_pat_…" autocomplete="off">
     <menu>
       <button value="clear">Törlés</button>
@@ -102,20 +103,27 @@
 <script>
 (() => {
   const START = -135, SWEEP = 270, CX = 150, CY = 150;
-  const REFRESH_MS = 60_000;
-  // Érintésre váltható keretek. A "core" kereten megy minden REST hívás:
-  // PR nyitás, merge, fájl feltöltés az API-n át, stb.
+  const RATE_MS = 60_000;          // API keret: percenként
+  const BILL_MS = 10 * 60_000;     // számlázás: 10 percenként (a GitHub is késve frissíti)
   const MODES = [
-    { key: 'core',    label: 'PULL · MERGE · FELTÖLTÉS' },
-    { key: 'graphql', label: 'GRAPHQL' },
-    { key: 'search',  label: 'KERESÉS' },
+    { key: 'api',   label: 'API · PULL · MERGE · FELTÖLTÉS' },
+    { key: 'month', label: 'HAVI KERET · ACTIONS PERC' },
+    { key: 'day',   label: 'NAPI KERET · ACTIONS PERC' },
+    { key: 'pay',   label: 'FIZETENDŐ · E HÓNAP' },
   ];
+  // Havonta ingyen járó Actions percek csomagonként (privát repókra; nyilvános repóban ingyenes)
+  const INCLUDED = { free: 2000, pro: 3000, team: 3000, business: 3000, enterprise: 50000 };
+  const MULT = sku => /mac/i.test(sku) ? 10 : /windows/i.test(sku) ? 2 : 1;
+
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
     set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
   };
+  const load = k => { try { return JSON.parse(store.get(k)); } catch { return null; } };
   let mode = Math.min(+store.get('mode') || 0, MODES.length - 1);
-  let data = null;
+  let rate = load('last');
+  let bill = load('bill');
+  let offline = false;
 
   const $ = id => document.getElementById(id);
   const ang = p => (START + SWEEP * p / 100) * Math.PI / 180;
@@ -126,6 +134,8 @@
     for (const k in attrs) e.setAttribute(k, attrs[k]);
     parent.appendChild(e); return e;
   };
+  const n = v => Math.round(v).toLocaleString('hu-HU');
+  const usd = v => '$' + v.toFixed(2);
 
   // Színes zónák (zöld / sárga / piros)
   const arc = (a, b, r) => {
@@ -142,47 +152,148 @@
     el('line', { x1, y1, x2, y2, stroke: major ? '#e6edf3' : '#8b949e', 'stroke-width': major ? 2.2 : 1, 'stroke-linecap': 'round' }, $('ticks'));
     if (major) { const [tx, ty] = pt(p, 84); el('text', { x: tx, y: ty, class: 'num' }, $('ticks')).textContent = p; }
   }
+  // Pöttyök: melyik kijelzésen állunk
+  const dots = MODES.map((_, i) => el('circle', { cx: 150 + (i - (MODES.length - 1) / 2) * 9, cy: 271, r: 2.2 }, $('dots')));
+
+  function show(pct, big, sub, color) {
+    $('needle').style.transform = `rotate(${START + SWEEP * Math.max(0, Math.min(100, pct || 0)) / 100}deg)`;
+    $('pct').textContent = big;
+    $('pct').style.fontSize = big.length > 4 ? '28px' : '40px';
+    $('pct').style.fill = color || (pct >= 80 ? 'var(--bad)' : pct >= 60 ? 'var(--warn)' : 'var(--ink)');
+    $('sub').textContent = (offline ? '⚠ ' : '') + sub;
+  }
+  const muted = sub => show(0, '–', sub, 'var(--muted)');
 
   function render() {
     const m = MODES[mode];
     $('lbl').textContent = m.label;
-    const r = data && data.resources && data.resources[m.key];
-    if (!r) { setNeedle(0); return; }
-    if (!r.limit) { setNeedle(0); $('pct').textContent = '–'; $('pct').style.fill = 'var(--muted)'; $('sub').textContent = 'Ehhez token kell – ⚙'; return; }
-    const used = r.limit - r.remaining;
-    const pct = r.limit ? used / r.limit * 100 : 0;
-    setNeedle(pct);
-    $('pct').textContent = Math.round(pct) + '%';
-    $('pct').style.fill = pct >= 80 ? 'var(--bad)' : pct >= 60 ? 'var(--warn)' : 'var(--ink)';
-    const reset = new Date(r.reset * 1000).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
-    $('sub').textContent = `${r.remaining.toLocaleString('hu-HU')} / ${r.limit.toLocaleString('hu-HU')} maradt · újul ${reset}`;
-  }
-  function setNeedle(pct) {
-    $('needle').style.transform = `rotate(${START + SWEEP * Math.max(0, Math.min(100, pct)) / 100}deg)`;
+    dots.forEach((d, i) => d.setAttribute('fill', i === mode ? '#e6edf3' : '#484f58'));
+
+    if (m.key === 'api') {
+      const r = rate && rate.resources && rate.resources.core;
+      if (!r) return muted('Betöltés…');
+      const pct = r.limit ? (r.limit - r.remaining) / r.limit * 100 : 0;
+      const reset = new Date(r.reset * 1000).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
+      return show(pct, Math.round(pct) + '%', `${n(r.remaining)} / ${n(r.limit)} maradt · óránként újul, ${reset}`);
+    }
+
+    if (!store.get('token')) return muted('Ehhez token kell – ⚙');
+    if (!bill) return muted('Betöltés…');
+    if (bill.err === 'perm') return muted('A tokennek „Plan” (olvasás) jog kell – ⚙');
+    if (bill.err) return muted('Számlázási adat nem érhető el (' + bill.err + ')');
+
+    if (m.key === 'month') {
+      const pct = bill.included ? bill.monthMin / bill.included * 100 : 0;
+      const left = Math.max(0, bill.included - bill.monthMin);
+      return show(pct, Math.round(pct) + '%', `${n(bill.monthMin)} / ${n(bill.included)} perc · maradt ${n(left)}`);
+    }
+    if (m.key === 'day') {
+      if (bill.dayMin == null) return muted('Napi bontást a GitHub nem adott');
+      const now = new Date();
+      const days = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+      const daily = bill.included / days;
+      const pct = daily ? bill.dayMin / daily * 100 : 0;
+      return show(pct, Math.round(pct) + '%', `ma ${n(bill.dayMin)} perc · napi arányos keret ${n(daily)}`);
+    }
+    if (m.key === 'pay') {
+      if (bill.net == null) return muted(`Fizetős perc e hónapban: ${n(bill.paidMin || 0)}`);
+      const pct = bill.gross > 0 ? bill.net / bill.gross * 100 : 0;
+      const sub = `forgalom ${usd(bill.gross)} · ingyenes keretből ${usd(bill.discount)}`;
+      return bill.net > 0.004
+        ? show(Math.max(pct, 80), usd(bill.net), sub, 'var(--bad)')
+        : show(0, 'NEM', sub, 'var(--ok)');
+    }
   }
 
-  async function refresh() {
+  async function gh(path, token) {
+    return fetch('https://api.github.com' + path, {
+      cache: 'no-store',
+      headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28',
+                 ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    });
+  }
+
+  async function refreshRate() {
+    const res = await gh('/rate_limit', store.get('token'));
+    if (res.status === 401) throw new Error('auth');
+    if (!res.ok) throw new Error(res.status);
+    rate = await res.json();
+    store.set('last', JSON.stringify(rate));
+  }
+
+  // Nyilvános repóban az Actions ingyenes, ezért azok percei nem fogynak a keretből.
+  const pubCache = load('pubrepos') || {};
+  async function isPublic(full, token) {
+    if (!full) return false;
+    if (full in pubCache) return pubCache[full];
+    const res = await gh('/repos/' + full, token);
+    pubCache[full] = res.ok ? !(await res.json()).private : false; // 404 = privát (nem látjuk)
+    store.set('pubrepos', JSON.stringify(pubCache));
+    return pubCache[full];
+  }
+
+  async function sumUsage(items, token) {
+    let min = 0, gross = 0, discount = 0, net = 0;
+    for (const it of items) {
+      gross += +it.grossAmount || 0; discount += +it.discountAmount || 0; net += +it.netAmount || 0;
+      if (/actions/i.test(it.product || '') && /minute/i.test(it.unitType || '')
+          && !(await isPublic(it.repositoryName, token)))
+        min += (+it.quantity || 0) * MULT(it.sku || '');
+    }
+    return { min, gross, discount, net };
+  }
+
+  async function refreshBill() {
     const token = store.get('token');
+    if (!token) { bill = null; return; }
+    const meRes = await gh('/user', token);
+    if (meRes.status === 401) throw new Error('auth');
+    if (!meRes.ok) { bill = { err: meRes.status }; return; }
+    const me = await meRes.json();
+    const plan = ((me.plan && me.plan.name) || 'free').toLowerCase();
+    const now = new Date(), y = now.getUTCFullYear(), mo = now.getUTCMonth() + 1, d = now.getUTCDate();
+    const base = `/users/${me.login}/settings/billing`;
+
+    const mRes = await gh(`${base}/usage?year=${y}&month=${mo}`, token);
+    if (mRes.ok) {
+      const month = await sumUsage((await mRes.json()).usageItems || [], token);
+      let dayMin = null;
+      const dRes = await gh(`${base}/usage?year=${y}&month=${mo}&day=${d}`, token);
+      if (dRes.ok) dayMin = (await sumUsage((await dRes.json()).usageItems || [], token)).min;
+      bill = { plan, included: INCLUDED[plan] ?? 2000, monthMin: month.min, dayMin,
+               gross: month.gross, discount: month.discount, net: month.net };
+    } else if (mRes.status === 404) {
+      // Régi számlázási rendszer
+      const aRes = await gh(`${base}/actions`, token);
+      if (!aRes.ok) { bill = { err: aRes.status === 403 ? 'perm' : aRes.status }; return; }
+      const a = await aRes.json();
+      bill = { plan, included: a.included_minutes ?? INCLUDED[plan] ?? 2000, monthMin: a.total_minutes_used || 0,
+               dayMin: null, net: null, paidMin: a.total_paid_minutes_used || 0 };
+    } else {
+      bill = { err: mRes.status === 403 ? 'perm' : mRes.status };
+      return;
+    }
+    bill.at = Date.now();
+    store.set('bill', JSON.stringify(bill));
+  }
+
+  async function refresh(force) {
     try {
-      const res = await fetch('https://api.github.com/rate_limit', {
-        cache: 'no-store',
-        headers: { Accept: 'application/vnd.github+json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
-      });
-      if (res.status === 401) { $('sub').textContent = 'Érvénytelen token – ⚙'; return; }
-      if (!res.ok) throw new Error(res.status);
-      data = await res.json();
-      store.set('last', JSON.stringify(data));
+      await refreshRate();
+      if (force || !bill || !bill.at || Date.now() - bill.at > BILL_MS) await refreshBill();
+      offline = false;
       render();
-    } catch {
-      $('sub').textContent = 'Nincs kapcsolat – utolsó ismert érték';
+    } catch (e) {
+      if (e.message === 'auth') { render(); $('sub').textContent = 'Érvénytelen token – ⚙'; return; }
+      offline = true;
+      render();
     }
   }
 
   // Indulás: utolsó ismert érték azonnal, aztán frissítés
-  try { data = JSON.parse(store.get('last')); } catch {}
   render();
-  refresh();
-  setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS);
+  refresh(true);
+  setInterval(() => { if (!document.hidden) refresh(); }, RATE_MS);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
   $('gauge').addEventListener('click', () => { mode = (mode + 1) % MODES.length; store.set('mode', mode); render(); });
@@ -191,8 +302,8 @@
   $('gear').addEventListener('click', () => { $('tok').value = store.get('token') || ''; dlg.showModal(); });
   dlg.addEventListener('close', () => {
     if (dlg.returnValue === 'save') store.set('token', $('tok').value.trim() || null);
-    if (dlg.returnValue === 'clear') store.set('token', null);
-    if (dlg.returnValue) refresh();
+    if (dlg.returnValue === 'clear') { store.set('token', null); store.set('bill', null); bill = null; }
+    if (dlg.returnValue) refresh(true);
   });
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

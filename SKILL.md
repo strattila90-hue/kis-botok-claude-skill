@@ -26,7 +26,7 @@ Ezek a subagentek a repó gyökerében vannak (`kutato.md`, `ellenorzo.md`, `oss
 
 Ha a kódolás részfeladatai (pl. UI, adatmodell, tesztek) függetlenek, saját megbízással is indíthatók subagentek. Ilyenkor a főmodell marad az, aki a fájlokat összeilleszti.
 
-- Kész, auditált munka önálló commitja és mergelése → `auto-git` skill
+- Kész, auditált munka élesítése (önellenőrzés → push → PR → merge) → `github-eles` skill a SKILLRAKETA csomagból
 
 ## Munkamenet
 

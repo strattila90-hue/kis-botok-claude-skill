@@ -1,9 +1,9 @@
 ---
 name: github-meroora
-description: GitHub keret mérőóra PWA. Akkor használd, ha a felhasználó a GitHub API keretét (pull, merge, feltöltés – REST "core" limit, GraphQL, keresés) akarja látni egy kör alakú, nyomásmérő-szerű, önállóan frissülő kijelzőn, vagy ezt az appot kéri letöltésre / telepítésre / hosztolásra.
+description: 🧩 SKILL · GitHub keret mérőóra PWA. Akkor használd, ha a felhasználó a GitHub API keretét (pull, merge, feltöltés – REST "core" limit, GraphQL, keresés) akarja látni egy kör alakú, nyomásmérő-szerű, önállóan frissülő kijelzőn, vagy ezt az appot kéri letöltésre / telepítésre / hosztolásra.
 ---
 
-# GitHub Mérőóra (PWA)
+# 🧩 GitHub Mérőóra (PWA)
 
 Egyetlen kör alakú mérőóra, ami a `https://api.github.com/rate_limit` végpontból mutatja,
 hány százalékon áll a GitHub kereted. A lekérdezés maga nem fogyasztja a keretet.

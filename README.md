@@ -15,6 +15,7 @@ Hatékony, subagent-alapú munkavégzés Claude Code-ban. A fő modell tervez é
 | 🧩 | **`kis-botok`** | mikor és hogyan használj subagenteket |
 | 🧩 | **`kod-audit`** | szigorú kódaudit + design + szakmai programozó szemlélet; addig nem engedi lezárni a munkát, amíg a hibák ki nincsenek javítva |
 | 🧩 | **`koltseghatekonysag`** | GitHub kímélő üzemmód és költséghatékonyság: push-fegyelem, CI-tervezés, keret-leállás felismerése, modell- / tokenköltség, és mit tilos spórolásból kihagyni |
+| 🧩 | **`jatek-csiszolas`** | AI-val készülő játék csiszolása „slop” ellen: egyszerűsítés, egységes UI stílusútmutatóval, ikon szöveg helyett, élményt gyűjtő napló, kiadás előtti söprés |
 | 🧩 | **`skill-keret`** | + `scripts/skill-check.py`: számolja a skilleket, figyelmeztet, ha túl sok, túl hosszú vagy jelöletlen |
 
 Egyéb:
